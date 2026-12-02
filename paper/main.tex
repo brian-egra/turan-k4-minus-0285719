@@ -1,0 +1,476 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,stmaryrd}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={An Improved Upper Bound on the Turan Density of K4(3)- via Seven-Vertex Flag Algebras and Variational Blowup Inequalities},
+  pdfauthor={Brian Daley}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Kfm}{K_4^{(3)-}}
+\newcommand{\FF}{H_6^\infty}
+\newcommand{\FFtwo}{\tfrac{2}{7}}
+\newcommand{\llb}{\llbracket}
+\newcommand{\rrb}{\rrbracket}
+\newcommand{\codeg}{\mathrm{codeg}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\ex}{\mathrm{ex}}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\Mdirect}{M_{\mathrm{direct}}}
+
+\title{An Improved Upper Bound on the Tur\'an Density of $K_4^{(3)-}$\\via Seven-Vertex Flag Algebras and Variational Blowup Inequalities}
+\author{Brian Daley\\Egra\\\texttt{brian@egra.ai}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\Kfm$ denote the $3$-uniform hypergraph on four vertices with three edges, and let $\pi(\Kfm)$ denote its Tur\'an density. Frankl and F\"uredi (1984) constructed an iterated blowup $\FF$ of the $6$-vertex icosahedral $3$-graph $H_6$ showing $\pi(\Kfm) \ge 2/7 = 0.285714285714\ldots$, and conjectured equality. Subsequent flag-algebra upper bounds improved to $0.2978$ (Razborov 2010, on $6$ vertices), $0.2871$ (Baber--Talbot 2011, on $7$ vertices), $0.286889$ (Falgas-Ravry--Vaughan 2013, on $7$ vertices), and most recently $0.286504$ (Lidick\'y--Volec, October 2026, using all $9{,}895{,}719$ admissible $8$-vertex models).
+
+Using \emph{only $n = 7$ vertices} ($8{,}157$ unlabeled $\Kfm$-free $3$-graphs), we prove two exact-rational, zero-floating-point upper bounds on $\pi(\Kfm)$:
+\begin{enumerate}
+  \item \textbf{One-shot elementary bound:} Combining ordinary $n=7$ flag-algebra sum-of-squares ($14$ types) solely with $139$ explicit induced-subgraph and degree-weighted blowup inequalities (\texttt{IndSub7})---with \emph{no} prior upper bound, \emph{no} degree-stationarity constraints, and \emph{no} second-order variational cones---yields
+  \[
+    \pi(\Kfm) \;\le\; \frac{360049284528491165}{1259995709041511544} \;=\; 0.285754373562\ldots,
+  \]
+  already $19.7\times$ closer to $2/7$ than $0.286504$.
+  \item \textbf{Exact monotone variational chain:} Bootstrapping from the one-shot bound through three strictly monotone steps incorporating first-order degree-stationarity inequalities from Razborov's differential method (\texttt{Deg-Stat}), four second-order weighted-blowup positive semidefinite cones (\texttt{Var2}), and explicit \texttt{IndSub7} cuts yields
+  \[
+    \pi(\Kfm) \;\le\; \frac{250003517147207803897}{875000000000000000000} \;=\; 0.285718305311\ldots \;<\; 0.285718305312,
+  \]
+  closing $99.49\%$ ($196.5\times$) of the remaining gap between $0.286504$ and $2/7$.
+\end{enumerate}
+As an additional application of the same $n=7$ framework, we certify an exact-rational structural stability bound $\Mdirect(\phi) \le 10718422350908888759389 / (147 \times 10^{25}) = 7.291443\ldots \times 10^{-6} < 7.291444 \times 10^{-6}$ on a composite $H_6$-defect functional for every limit $\phi$ of finite extremal $\Kfm$-free $3$-graphs. This establishes the sharpest known exact-rational upper bound on $\pi(\Kfm)$, while leaving the conjecture $\pi(\Kfm) = 2/7$ open. All five certificates are independently verified from raw C++17 source and arbitrary-precision Python integer arithmetic with zero trusted precomputed tables, accompanied by auxiliary combinatorial, algebraic, and exact-rational lemmas checked in core Lean 4.35.0.
+\end{abstract}
+
+\section{Introduction}
+
+For a $3$-uniform hypergraph ($3$-graph) $F$, the \emph{extremal number} $\ex(n, F)$ is the maximum number of edges in an $F$-free $3$-graph on $n$ vertices, and the \emph{Tur\'an density} is the limit
+\[
+  \pi(F) \;=\; \lim_{n \to \infty} \frac{\ex(n, F)}{\binom{n}{3}}.
+\]
+Let $\Kfm$ be the $3$-graph on $4$ vertices with $3$ edges (the tetrahedron minus one face). Determining $\pi(\Kfm)$ is one of the central open problems in extremal hypergraph theory. Frankl and F\"uredi~\cite{FF1984} constructed a recursive blowup $\FF$ of the $6$-vertex, $10$-edge icosahedral $3$-graph $H_6$ (in which every vertex link is a $5$-cycle $C_5$ and every $4$-subset spans exactly $2$ edges), obtaining the lower bound
+\[
+  \pi(\Kfm) \;\ge\; \frac{60/216}{1 - 6/216} \;=\; \frac{2}{7} \;=\; 0.285714285714\ldots,
+\]
+and conjectured that $\pi(\Kfm) = 2/7$.
+
+Following Razborov's introduction of flag algebras~\cite{Razborov2007,Razborov2010}, computer-assisted semidefinite programming yielded a succession of upper bounds: Razborov~\cite{Razborov2010} proved $\pi(\Kfm) \le 0.2978$ on $n = 6$ vertices; Baber and Talbot~\cite{BaberTalbot2011} improved this to $0.2871$ on $n = 7$ vertices ($8{,}157$ models); Falgas-Ravry and Vaughan~\cite{FRV2013} sharpened the $n=7$ bound to $0.286889$; and Lidick\'y and Volec~\cite{LidickyVolec2026} recently achieved $\pi(\Kfm) \le 0.286504$ by solving a large-scale flag-algebra SDP over all $9{,}895{,}719$ admissible $8$-vertex models. Table~\ref{tab:lit} places our results in this lineage.
+
+\begin{table}[t]
+\centering
+\caption{Progress on upper bounds for $\pi(\Kfm)$ relative to Frankl--F\"uredi's $2/7 = 0.285714285714\ldots$.}
+\label{tab:lit}
+\smallskip
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Result & $n$ (Models) & Upper Bound & Gap to $2/7$ & vs.\ $0.286504$ \\
+\midrule
+Razborov (2010)~\cite{Razborov2010} & $6$ ($106$) & $0.2978$ & $1.209 \times 10^{-2}$ & $0.07\times$ \\
+Baber--Talbot (2011)~\cite{BaberTalbot2011} & $7$ ($8{,}157$) & $0.2871$ & $1.386 \times 10^{-3}$ & $0.57\times$ \\
+Falgas-Ravry--Vaughan (2013)~\cite{FRV2013} & $7$ ($8{,}157$) & $0.286889$ & $1.175 \times 10^{-3}$ & $0.67\times$ \\
+Lidick\'y--Volec (Oct 2026)~\cite{LidickyVolec2026} & $8$ ($9{,}895{,}719$) & $0.286504$ & $7.897 \times 10^{-4}$ & $1.0\times$ \\
+\midrule
+This work (\texttt{ind2\_oneshot}) & $7$ ($8{,}157$) & $0.285754373562\ldots$ & $4.009 \times 10^{-5}$ & $19.7\times$ \\
+This work (\texttt{step5} chain) & $7$ ($8{,}157$) & $0.285718305311\ldots$ & $4.020 \times 10^{-6}$ & $196.5\times$ ($99.49\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Building on Razborov's differential method~\cite{Razborov2007,Razborov2010} and the recent exact $7$-vertex differential-method framework of Jeong, Park, Im, Lee, and Yang~\cite{JeongEtAl2026} for the complete tetrahedron $K_4^{(3)}$, we show that for $\Kfm$, augmenting the $n = 7$ flag algebra ($8{,}157$ models) with exact blowup inequalities exploiting hereditary closure under both induced subhypergraphs and weighted vertex-cloning blowups yields dramatically sharper bounds than the $0.286504$ bound obtained by Lidick\'y--Volec from the $n = 8$ flag-algebra relaxation while remaining on $8{,}157$ models. Specifically, we combine:
+\begin{itemize}
+  \item \textbf{Explicit induced-subgraph and weighted-blowup cuts (\texttt{IndSub7}):} For any fixed $3$- or $4$-vertex template $\tau$ and subset $S$ of admissible link patterns (or $1$-vertex root $v$ with degree weights $\deg(v, x)$ or $1 - \deg(v, x)$), the cubic blowup inequality $\pi(\Kfm)\, M_k(\phi) - E_k(\phi) \ge 0$ holds unconditionally on every $\Kfm$-free limit $\phi$. Crucially, when combined with ordinary $n=7$ sum-of-squares, these inequalities yield a \emph{one-shot} elementary upper bound without needing any prior upper bound, degree stationarity, or second-order extremality.
+  \item \textbf{First-order degree stationarity via Razborov's differential method (\texttt{Deg-Stat}):} Uniform $O(1/n)$ cloning degree regularity on every finite extremal $\Kfm$-free $3$-graph implies $\llb (\deg(1) - \pi) F \rrb_0(\phi) = 0$ for all $24$ rooted $5$-vertex flags $F \in \mathcal{F}^1_5$~\cite{Razborov2007,Razborov2010,JeongEtAl2026}, giving linear inequalities parameterized by $[\tfrac{2}{7}, \rho_{\mathrm{hi}}]$.
+  \item \textbf{Second-order weighted-blowup PSD cones (\texttt{Var2}):} Expanding the hypergraph Lagrangian $L(H_n; w_\varepsilon) \le \pi(\Kfm)$ to second order around the uniform measure yields four positive semidefinite quadratic cones $\llb g^T (\rho_{\mathrm{hi}} M_\tau - C_\tau) g \rrb_0(\phi) \ge 0$ (three on $4$-vertex templates and one on a $2$-vertex template with an auxiliary vertex), monotone in $\rho_{\mathrm{hi}} \ge \pi(\Kfm)$.
+\end{itemize}
+Bootstrapping from our one-shot bound through three strictly monotone exact-rational steps (\texttt{step3}, \texttt{step4}, \texttt{step5}) improves the gap to $2/7$ by a further factor of $9.97\times$ over the one-shot bound, reaching $0.285718305311\ldots < 0.285718305312$ while remaining entirely on $n = 7$ vertices and admitting a $\approx 26$-second from-scratch exact-rational verification.
+
+We emphasize explicitly that our theorems establish the sharpest known exact-rational upper bound on $\pi(\Kfm)$ and do \emph{not} prove $\pi(\Kfm) = 2/7$; we discuss the remaining obstruction in Section~\ref{sec:conclusion}.
+
+\section{Preliminaries and the Seven-Vertex Flag Algebra}
+
+\subsection{The Frankl--F\"uredi Construction \texorpdfstring{$\FF$}{H6-infinity}}
+Let $H_6$ be the $3$-graph on vertex set $\{0,1,2,3,4,5\}$ with the $10$ edges
+\[
+  \{5,0,1\},\;\{5,1,2\},\;\{5,2,3\},\;\{5,3,4\},\;\{5,4,0\},\;
+  \{0,1,3\},\;\{1,2,4\},\;\{2,3,0\},\;\{3,4,1\},\;\{4,0,2\}.
+\]
+Every $4$-subset of $V(H_6)$ contains exactly $2$ edges of $H_6$, so $H_6$ is $\Kfm$-free, and every distinct pair of vertices has codegree $2$. The infinite iterated balanced blowup $\FF$ is obtained by replacing each vertex of $H_6$ by an independent copy of $\FF$ of measure $1/6$. Its edge density $\rho$ satisfies $\rho = \frac{60}{216} + \frac{6}{216}\rho$, hence $\rho = 2/7$. The exact $m$-vertex induced-subgraph distribution $p_{\FF}^{(m)}$ is supported on $2, 3, 7, 16, 37$ unlabeled models for $m = 3, 4, 5, 6, 7$, respectively.
+
+\subsection{Admissible Models and Ordinary Flag Products at \texorpdfstring{$n = 7$}{n = 7}}
+Let $\mathcal{M}_m$ denote the set of unlabeled $\Kfm$-free $3$-graphs on $m$ vertices. Exhaustive extension from $m = 3$ yields
+\[
+  |\mathcal{M}_3| = 2,\quad |\mathcal{M}_4| = 3,\quad |\mathcal{M}_5| = 11,\quad |\mathcal{M}_6| = 106,\quad |\mathcal{M}_7| = 8{,}157.
+\]
+Following Razborov~\cite{Razborov2007}, let $\sigma$ be a fixed labeled $\Kfm$-free $3$-graph (a \emph{type}) on $s \in \{1, 3, 5\}$ vertices, and let $k = (7+s)/2 \in \{4, 5, 6\}$. Let $\mathcal{F}_\sigma^k$ be the set of isomorphism classes of $\sigma$-flags on $k$ vertices (where the isomorphism fixes $0, \ldots, s-1$ pointwise). For any $H \in \mathcal{M}_7$ and any $F_i, F_j \in \mathcal{F}_\sigma^k$, the averaged flag product $\llb F_i F_j \rrb_0(H)$ is defined by choosing uniformly at random an injection $\theta : \{0, \ldots, s-1\} \to V(H)$ and an ordered partition $(A, B)$ of $V(H) \setminus \mathrm{im}(\theta)$ into two subsets of size $k - s$:
+\[
+  \llb F_i F_j \rrb_0(H) \;=\; \Pr_{\theta, A, B}\!\Big[H|_{\mathrm{im}(\theta)} = \theta(\sigma),\; H[\theta, A] \cong F_i,\; H[\theta, B] \cong F_j\Big].
+\]
+The total number of ordered triples $(\theta, A, B)$ is $D(s) = \frac{7!}{(k-s)!(k-s)!}$, which equals $140$ ($s=1$), $1260$ ($s=3$), and $5040$ ($s=5$). There are $1 + 2 + 11 = 14$ types across $s \in \{1, 3, 5\}$, summarized in Table~\ref{tab:types}. For every positive semidefinite matrix $Q_\sigma \succeq 0$ of size $|\mathcal{F}_\sigma^k| \times |\mathcal{F}_\sigma^k|$ and every convergent limit $\phi$ of $\Kfm$-free $3$-graphs,
+\begin{equation}\label{eq:ord-sos}
+  \sum_{H \in \mathcal{M}_7} p_\phi(H) \sum_{i, j} (Q_\sigma)_{ij} \llb F_i F_j \rrb_0(H) \;\ge\; 0.
+\end{equation}
+
+\begin{table}[t]
+\centering
+\caption{The $14$ ordinary flag-algebra types at $n = 7$ ($s \in \{1, 3, 5\}$, $k = (7+s)/2$).}
+\label{tab:types}
+\smallskip
+\begin{tabular}{@{}cccccr@{\hspace{2em}}cccccr@{}}
+\toprule
+Idx & $s$ & $k$ & Mask & $|\Aut(\sigma)|$ & $|\mathcal{F}_\sigma^k|$ & Idx & $s$ & $k$ & Mask & $|\Aut(\sigma)|$ & $|\mathcal{F}_\sigma^k|$ \\
+\midrule
+$0$ & $1$ & $4$ & $0$ & $1$ & $5$ & $7$ & $5$ & $6$ & $512$ & $12$ & $262$ \\
+$1$ & $3$ & $5$ & $0$ & $6$ & $95$ & $8$ & $5$ & $6$ & $704$ & $2$ & $135$ \\
+$2$ & $3$ & $5$ & $1$ & $6$ & $47$ & $9$ & $5$ & $6$ & $768$ & $4$ & $191$ \\
+$3$ & $5$ & $6$ & $0$ & $120$ & $388$ & $10$ & $5$ & $6$ & $769$ & $4$ & $124$ \\
+$4$ & $5$ & $6$ & $192$ & $8$ & $173$ & $11$ & $5$ & $6$ & $788$ & $2$ & $95$ \\
+$5$ & $5$ & $6$ & $220$ & $10$ & $72$ & $12$ & $5$ & $6$ & $832$ & $12$ & $148$ \\
+$6$ & $5$ & $6$ & $480$ & $8$ & $101$ & $13$ & $5$ & $6$ & $833$ & $12$ & $94$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Variational Blowup and Induced-Subgraph Inequalities}
+
+\subsection{Universal Cloning and Induced-Subgraph Preservation}
+
+\begin{proposition}[Universal Preservation]\label{prop:preserve}
+Let $H = (V, E)$ be a $\Kfm$-free $3$-graph.
+\begin{enumerate}
+  \item For any subset $S \subseteq V$, the induced subhypergraph $H[S]$ is $\Kfm$-free.
+  \item For any set $W$ and map $\pi : W \to V$, the pullback (vertex-cloning blowup) $H^\pi$ on $W$ with edge set $\big\{\{a,b,c\} \in \binom{W}{3} : \{\pi(a),\pi(b),\pi(c)\} \in E\big\}$ is $\Kfm$-free.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Part (1) is immediate because any $4$-subset of $S$ is a $4$-subset of $V$. For part (2), let $\{a,b,c,d\} \in \binom{W}{4}$. If $\pi(a), \pi(b), \pi(c), \pi(d)$ are pairwise distinct, the $4$-set spans at most $2$ edges in $H^\pi$ because $H$ is $\Kfm$-free. If any two vertices share an image, say $\pi(a) = \pi(b)$, then neither $\{a,b,c\}$ nor $\{a,b,d\}$ is an edge of $H^\pi$ (since edges of $H$ have three distinct vertices), leaving at most $2$ possible edges among $\{a,c,d\}$ and $\{b,c,d\}$.
+\end{proof}
+
+As an immediate consequence, for every $\Kfm$-free $3$-graph $H$ on $n$ vertices and every nonnegative vertex weight vector $w : V(H) \to \mathbb{R}_{\ge 0}$, the hypergraph Lagrangian
+\[
+  L(H; w) \;:=\; 6 \sum_{\{x,y,z\} \in E(H)} w(x) w(y) w(z)
+\]
+satisfies the universal cubic inequality
+\begin{equation}\label{eq:lagrangian}
+  L(H; w) \;\le\; \pi(\Kfm) \left(\sum_{x \in V(H)} w(x)\right)^3.
+\end{equation}
+Indeed, when $W := \sum_x w(x) > 0$, blowing up each vertex $x$ into $\lfloor N w(x)/W \rfloor$ clones produces a $\Kfm$-free $3$-graph on $(1 + o(1))N$ vertices whose edge density converges as $N \to \infty$ to $L(H; w)/W^3$, which therefore cannot exceed $\pi(\Kfm)$.
+
+\subsection{Uniform Degree Regularity and \texorpdfstring{\texttt{Deg-Stat}}{Deg-Stat}}
+
+Let $(H_n)_{n \ge 1}$ be a sequence of finite \emph{extremal} $\Kfm$-free $3$-graphs, meaning $|V(H_n)| = n$ and $|E(H_n)| = \ex(n, \Kfm)$, converging to a flag-algebra limit $\phi$ with edge density $e(\phi) = \pi(\Kfm) =: \pi$. The following first-order degree-stationarity constraints are an instance of Razborov's differential method~\cite{Razborov2007,Razborov2010} (see also~\cite{JeongEtAl2026} for an analogous $7$-vertex formulation on $K_4^{(3)}$).
+
+\begin{proposition}[Cloning Degree Regularity and \texttt{Deg-Stat}]\label{prop:degstat}
+In every finite extremal $n$-vertex $\Kfm$-free $3$-graph $H_n$, every vertex $v \in V(H_n)$ satisfies
+\[
+  \left|\frac{d_{H_n}(v)}{\binom{n-1}{2}} - \frac{|E(H_n)|}{\binom{n}{3}}\right| \;\le\; \frac{2}{n - 1}.
+\]
+Consequently, on any convergent limit $\phi$ of finite extremal $\Kfm$-free $3$-graphs, every $1$-labeled $5$-vertex flag $F \in \mathcal{F}^1_5$ ($|\mathcal{F}^1_5| = 24$) satisfies $\llb \deg(1)\, F \rrb_0(\phi) = \pi \llb F \rrb_0(\phi)$. In particular, for any $\rho_{\mathrm{hi}} \ge \pi$ and $\rho_{\mathrm{lo}} = 2/7 \le \pi$,
+\begin{equation}\label{eq:degstat}
+  \llb \deg(1)\, F \rrb_0(\phi) - \frac{2}{7}\llb F \rrb_0(\phi) \;\ge\; 0
+  \qquad\text{and}\qquad
+  \rho_{\mathrm{hi}} \llb F \rrb_0(\phi) - \llb \deg(1)\, F \rrb_0(\phi) \;\ge\; 0.
+\end{equation}
+\end{proposition}
+\begin{proof}
+For any two vertices $u, w \in V(H_n)$, delete $u$ and add a clone $w'$ of $w$ (with no edges containing $\{w, w'\}$). By Proposition~\ref{prop:preserve}, the resulting $n$-vertex $3$-graph is $\Kfm$-free. The net change in edge count is $d_{H_n}(w) - \codeg_{H_n}(u, w) - d_{H_n}(u) \ge d_{H_n}(w) - d_{H_n}(u) - (n - 2)$, since edges containing both $u$ and $w$ (at most $n - 2$) are lost when deleting $u$ and absent when cloning $w$. Maximality of $|E(H_n)|$ forces $d_{\max} - d_{\min} \le n - 2$. Since $n d_{\min} \le \sum_v d_{H_n}(v) = 3 |E(H_n)| \le n d_{\max}$, every vertex satisfies $|d_{H_n}(v) - 3|E(H_n)|/n| \le n - 2$; dividing by $\binom{n-1}{2}$ yields the bound $2/(n-1)$.
+
+At $n = 7$, choosing a rooted vertex $v$, an unordered pair $A$ from the remaining $6$ vertices, and letting $B$ be the remaining $4$ vertices gives $7 \binom{6}{2} = 105$ triples $(v, A, B)$ per model $H \in \mathcal{M}_7$, so both $\llb \deg(1)\, F \rrb_0(H)$ and $\llb F \rrb_0(H)$ have exact integer numerators over denominator $105$. By uniform $O(1/n)$ degree regularity, $|\llb (\deg(1) - e(H_n)) F \rrb_0(H_n)| = O(1/n) \to 0$, yielding exact equality in the limit and hence~\eqref{eq:degstat} since $\llb F \rrb_0(\phi) \ge 0$ and $\tfrac{2}{7} \le \pi \le \rho_{\mathrm{hi}}$.
+\end{proof}
+
+\subsection{Second-Order Weighted-Blowup PSD Cones (\texorpdfstring{\texttt{Var2}}{Var2})}
+
+\begin{theorem}[Second-Order Weighted-Blowup Cones]\label{thm:var2}
+Let $\phi$ be a convergent limit of finite extremal $\Kfm$-free $3$-graphs $(H_n)$, with edge density $\pi = \pi(\Kfm) \le \rho_{\mathrm{hi}}$. Consider any of the following four template families $(\tau, \mathcal{F}_\tau)$:
+\begin{itemize}
+  \item \textbf{$4$-vertex templates ($t = 4$):} $\tau$ is one of the $3$ unlabeled $\Kfm$-free $4$-graphs ($0$, $1$, or $2$ edges; canonical masks $m \in \{0, 1, 3\}$), and $\mathcal{F}_\tau$ is the set of admissible link patterns of a vertex $x$ against $\tau$ ($41$, $26$, and $18$ flags, respectively).
+  \item \textbf{$2$-vertex template with auxiliary vertex ($t = 2$, $\mathrm{ext} = 1$):} $\tau$ is an ordered pair $(v_0, v_1)$, and $\mathcal{F}_\tau$ is the set of all $11$ labeled $\Kfm$-free $4$-graphs on $(v_0, v_1, x, u)$ ($\le 2$ edges).
+\end{itemize}
+Define symmetric matrices $M_\tau(H)$ and $C_\tau(H)$ on $\mathcal{F}_\tau$ (over denominator $7! = 5040$) by counting ordered $7$-tuples $(v_0,v_1,v_2,v_3,x,y,z)$ (for $t=4$, conditional on $H[v_0,\dots,v_3] = \tau$) or $(v_0,v_1,x,u_1,y,u_2,z)$ (for $t=2$) where $x$ (resp.\ $(x,u_1)$) induces flag $i$ and $y$ (resp.\ $(y,u_2)$) induces flag $j$, weighted by $1$ for $M_\tau$ and by $\mathbf{1}_{\{x,y,z\} \in E(H)}$ for $C_\tau$. Then for every positive semidefinite matrix $Q_\tau \succeq 0$,
+\begin{equation}\label{eq:var2}
+  \sum_{H \in \mathcal{M}_7} p_\phi(H)\, \mathrm{tr}\!\Big(Q_\tau \big(\rho_{\mathrm{hi}} M_\tau(H) - C_\tau(H)\big)\Big) \;\ge\; 0.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Since $Q_\tau = \sum_r g^{(r)} (g^{(r)})^T$ is a sum of rank-$1$ outer products, it suffices to prove~\eqref{eq:var2} for a single vector $g \in \mathbb{R}^{\mathcal{F}_\tau}$. Fix a finite extremal $H_n$ and an embedding $\theta$ of $\tau$ into $H_n$. For each $x \in V(H_n)$, define the bounded vertex function
+\[
+  f_\theta(x) \;=\; \sum_{i \in \mathcal{F}_\tau} g_i\, p_i(\theta; x),
+\]
+where $p_i(\theta; x)$ is the indicator that $x$ has link pattern $i$ to $\theta$ (for $t=4$) or the average $\frac{1}{n}\sum_u \mathbf{1}_{H_n[\theta, x, u] \cong F_i}$ (for $t=2$). Clearly $|f_\theta(x)| \le \sum_i |g_i| =: C$ uniformly in $n, \theta, x$. Let $\bar{f}_\theta = \frac{1}{n}\sum_x f_\theta(x)$ and $\tilde{f}_\theta(x) = f_\theta(x) - \bar{f}_\theta$, so $\sum_x \tilde{f}_\theta(x) = 0$ and $|\tilde{f}_\theta(x)| \le 2C$.
+
+For any fixed $\varepsilon \in (0, \frac{1}{4C})$, set $w_\varepsilon^{(\theta)}(x) = \frac{1}{n}(1 + \varepsilon \tilde{f}_\theta(x)) \ge 0$, which sums to $1$. By~\eqref{eq:lagrangian}, $L(H_n; w_\varepsilon^{(\theta)}) \le \pi$ for every embedding $\theta$. Expanding $L(H_n; w_\varepsilon^{(\theta)})$ in powers of $\varepsilon$ gives
+\[
+  L(H_n; w_\varepsilon^{(\theta)}) \;=\; L(H_n; \tfrac{\mathbf{1}}{n}) + 3\varepsilon\, \Lambda_1(\theta) + 3\varepsilon^2\, \Lambda_2(\theta) + \varepsilon^3\, \Lambda_3(\theta),
+\]
+where $|\Lambda_3(\theta)| \le (2C)^3 = 8 C^3$ pointwise, and
+\begin{align*}
+  \Lambda_1(\theta) &\;=\; \frac{1}{n}\sum_{x} \frac{2 d_{H_n}(x)}{n^2}\, \tilde{f}_\theta(x), \\
+  \Lambda_2(\theta) &\;=\; \frac{1}{n^3}\sum_{x, y, z} \mathbf{1}_{E(H_n)}(x,y,z)\, \tilde{f}_\theta(x)\tilde{f}_\theta(y).
+\end{align*}
+Let $e(H_n) = |E(H_n)|/\binom{n}{3} \to \pi$. By Proposition~\ref{prop:degstat}, $\frac{2 d_{H_n}(x)}{n^2} = e(H_n) + O(1/n)$ uniformly in $x$; since $\sum_x \tilde{f}_\theta(x) = 0$, subtracting $e(H_n)$ inside $\Lambda_1(\theta)$ yields $\Lambda_1(\theta) = O(1/n)$ uniformly in $\theta$. Expanding $\tilde{f}_\theta = f_\theta - \bar{f}_\theta$ in $\Lambda_2(\theta)$ then yields, uniformly in $\theta$,
+\begin{align*}
+  \Lambda_2(\theta)
+  &\;=\; \frac{1}{n^3}\sum_{x,y,z} \mathbf{1}_{E(H_n)}(x,y,z) f_\theta(x) f_\theta(y) - e(H_n) \bar{f}_\theta^2 + O(1/n) \\
+  &\;=\; \frac{1}{n^3}\sum_{x,y,z} \mathbf{1}_{E(H_n)}(x,y,z) f_\theta(x) f_\theta(y) - \pi \bar{f}_\theta^2 + o(1).
+\end{align*}
+Rearranging $L(H_n; w_\varepsilon^{(\theta)}) \le \pi$ and averaging over all embeddings $\theta$ of $\tau$ in $H_n$ yields
+\[
+  3\varepsilon^2\, \mathbb{E}_\theta[\Lambda_2(\theta)] \;\le\; \big(\pi - L(H_n; \tfrac{\mathbf{1}}{n}) + 8 C^3 \varepsilon^3\big) \Pr[\theta \text{ embeds } \tau] - 3\varepsilon\, \mathbb{E}_\theta[\Lambda_1(\theta)].
+\]
+Keeping $\varepsilon \in (0, \frac{1}{4C})$ fixed and sending $n \to \infty$, we have $\pi - L(H_n; \mathbf{1}/n) \to 0$, $\mathbb{E}_\theta[\Lambda_1(\theta)] \to 0$, and non-injective $7$-tuples vanish at rate $O(1/n)$, so
+\[
+  3\varepsilon^2 \sum_{H \in \mathcal{M}_7} p_\phi(H)\, g^T\big(C_\tau(H) - \pi M_\tau(H)\big) g \;\le\; 8 C^3 \varepsilon^3 \Pr_\phi[\tau].
+\]
+Dividing by $3\varepsilon^2 > 0$ and letting $\varepsilon \to 0^+$ yields $\sum_H p_\phi(H)\, g^T (\pi M_\tau(H) - C_\tau(H)) g \ge 0$. Finally, because $\sum_H p_\phi(H)\, g^T M_\tau(H) g = \lim_{n \to \infty} \mathbb{E}_\theta[\bar{f}_\theta^2] \ge 0$ and $\rho_{\mathrm{hi}} \ge \pi$, replacing $\pi$ by $\rho_{\mathrm{hi}}$ only adds $(\rho_{\mathrm{hi}} - \pi)\lim_{n\to\infty}\mathbb{E}_\theta[\bar{f}_\theta^2] \ge 0$, proving~\eqref{eq:var2}.
+\end{proof}
+
+\subsection{Explicit Induced-Subgraph and Degree-Weighted Blowup Cuts (\texorpdfstring{\texttt{IndSub7}}{IndSub7})}
+
+\begin{proposition}[\texttt{IndSub7} Cuts]\label{prop:indsub}
+Let $\phi$ be \emph{any} convergent limit of $\Kfm$-free $3$-graphs (extremality is \emph{not} required), and let $\rho_{\mathrm{hi}} \ge \pi(\Kfm)$. For each explicit cut specification $k$ below, with integer numerators $(M_k(H), E_k(H))$ over denominator $5040$, we have $M_k(\phi) \ge 0$ and
+\begin{equation}\label{eq:indsub}
+  \pi(\Kfm)\, M_k(\phi) - E_k(\phi) \;\ge\; 0
+  \qquad\text{and hence}\qquad
+  \rho_{\mathrm{hi}}\, M_k(\phi) - E_k(\phi) \;\ge\; 0.
+\end{equation}
+The cut families are uniquely specified by combinatorial names:
+\begin{itemize}
+  \item \texttt{t3\_m<tm>\_s<mask>} ($\mathrm{tm} \in \{0,1\}$, $1 \le \mathrm{mask} < 2^{n_f}$ with $n_f \in \{7,4\}$): fix an ordered $3$-vertex template $(v_0,v_1,v_2)$ with edge bit $\mathrm{tm}$, and set $w_\theta(x) = \mathbf{1}_{S}(x) \in \{0,1\}$ for the subset $S$ of admissible link patterns encoded by \texttt{mask}.
+  \item \texttt{t4\_m<tm>\_s<mask>} ($\mathrm{tm} \in \{0,1,3\}$, $1 \le \mathrm{mask} < 2^{n_f}$ with $n_f \in \{41,26,18\}$; optional prefix \texttt{exp\_}): fix an ordered $4$-vertex template $(v_0,v_1,v_2,v_3)$ with edge mask $\mathrm{tm}$, and set $w_\theta(x) = \mathbf{1}_{S}(x)$ for the subset $S$ encoded by \texttt{mask}.
+  \item \texttt{t1\_ext1\_deg} and \texttt{t1\_ext1\_1mdeg}: fix a root vertex $v$, and set $w_v(x) = \frac{1}{n}\sum_u \mathbf{1}_{E}(v,x,u) \in [0,1]$ or $1 - w_v(x) \in [0,1]$, respectively.
+\end{itemize}
+\end{proposition}
+\begin{proof}
+For every finite $\Kfm$-free $3$-graph $H_n$ and every template embedding $\theta$, applying~\eqref{eq:lagrangian} to the nonnegative weights $w_\theta(x) \ge 0$ gives
+\[
+  6 \sum_{\{x,y,z\} \in E(H_n)} w_\theta(x) w_\theta(y) w_\theta(z) \;\le\; \pi(\Kfm) \left(\sum_{x \in V(H_n)} w_\theta(x)\right)^3.
+\]
+Dividing by $n^3$, averaging over $\theta$, noting that non-injective $7$-tuples contribute $O(1/n)$, and sending $n \to \infty$ yields $\pi(\Kfm) M_k(\phi) - E_k(\phi) \ge 0$. Monotonicity in $\rho_{\mathrm{hi}} \ge \pi(\Kfm)$ follows immediately from $M_k(\phi) \ge 0$.
+\end{proof}
+
+\section{Exact One-Shot Ratio and Monotone Chaining}
+
+For any dual witness specifying integer PSD Gram factors $L_b$ (defining $Q_b = L_b L_b^T / S^2 \succeq 0$ for integer scale $S > 0$), nonnegative integer multipliers $z^{\mathrm{lo}}_f, z^{\mathrm{hi}}_f$ ($f = 1,\dots,24$), $w_k \ge 0$ ($k = 1,\dots,K$), and optional $\lambda_e \ge 0$, clearing the common denominator $D S^2$ defines exact integers $A_{\mathrm{int}}(H)$ and $B_{\mathrm{int}}(H)$ for every $H \in \mathcal{M}_7$ such that, setting $A(H) = A_{\mathrm{int}}(H)/(DS^2)$ and $B(H) = B_{\mathrm{int}}(H)/(DS^2)$,
+\begin{align}\label{eq:master-ident}
+  \mathrm{obj}(\phi) + \mathrm{SOS}(\phi) + \mathrm{Var2}_{\rho_{\mathrm{hi}}}(\phi)
+  &+ \mathrm{DegStat}_{\rho_{\mathrm{hi}}}(\phi) + \mathrm{IndSub}_{\rho_{\mathrm{hi}}}(\phi) + \frac{\lambda_e}{S^2}\!\left(e(\phi) - \frac{2}{7}\right) \notag\\
+  &= \sum_{H \in \mathcal{M}_7} p_\phi(H)\,\big(A(H) + \rho_{\mathrm{hi}} B(H)\big).
+\end{align}
+
+\begin{theorem}[One-Shot Elementary Ratio Bound]\label{thm:oneshot}
+Suppose $\mathrm{obj} = e$, and all extremality-dependent terms vanish ($Q_{\mathrm{Var2}} = 0$, $z^{\mathrm{lo}} = z^{\mathrm{hi}} = 0$, $\lambda_e = 0$). If $B(H) < 1$ for every $H \in \mathcal{M}_7$, then unconditionally
+\begin{equation}\label{eq:oneshot}
+  \pi(\Kfm) \;\le\; \max_{H \in \mathcal{M}_7} \frac{A(H)}{1 - B(H)}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $U = \max_{H \in \mathcal{M}_7} \frac{A(H)}{1 - B(H)}$. Since $1 - B(H) > 0$ pointwise on $\mathcal{M}_7$, we have $A(H) \le U(1 - B(H))$ for all $H \in \mathcal{M}_7$. Take any convergent sequence of $\Kfm$-free $3$-graphs achieving edge density $e(\phi) = \pi := \pi(\Kfm)$. By~\eqref{eq:ord-sos} and Proposition~\ref{prop:indsub} (evaluated at $\rho_{\mathrm{hi}} = \pi$), equation~\eqref{eq:master-ident} gives
+\[
+  \pi \;\le\; \sum_{H \in \mathcal{M}_7} p_\phi(H)\,\big(A(H) + \pi B(H)\big)
+  \;\le\; \sum_{H \in \mathcal{M}_7} p_\phi(H)\,\big(U(1 - B(H)) + \pi B(H)\big).
+\]
+Rearranging gives $(\pi - U) \sum_{H \in \mathcal{M}_7} p_\phi(H)(1 - B(H)) \le 0$. Since $\sum_H p_\phi(H) = 1$ and $1 - B(H) > 0$ for every $H \in \mathcal{M}_7$, the sum is strictly positive, forcing $\pi \le U$.
+\end{proof}
+
+\begin{theorem}[Zero-Circularity Monotone Chaining]\label{thm:chain}
+Suppose $\pi(\Kfm) \le U_0$ is established unconditionally (e.g., via Theorem~\ref{thm:oneshot}). For $j = 1, \dots, m$, suppose a rational input bound $\rho_{\mathrm{hi}}^{(j)} \in \mathbb{Q}$ satisfies $U_{j-1} < \rho_{\mathrm{hi}}^{(j)}$ and an exact witness~\eqref{eq:master-ident} with $\mathrm{obj} = e$ satisfies
+\[
+  U_j \;:=\; \max_{H \in \mathcal{M}_7} \big(A^{(j)}(H) + \rho_{\mathrm{hi}}^{(j)} B^{(j)}(H)\big).
+\]
+Then $\pi(\Kfm) \le U_m$ unconditionally. Moreover, given any $\rho_{\mathrm{hi}}^{\mathrm{stab}} > U_m$, an exact witness~\eqref{eq:master-ident} with objective $\Mdirect$ and $\lambda_e \ge 0$ certifies $\Mdirect(\phi) \le \max_{H \in \mathcal{M}_7} (A(H) + \rho_{\mathrm{hi}}^{\mathrm{stab}} B(H))$ for every limit $\phi$ of finite extremal $\Kfm$-free $3$-graphs.
+\end{theorem}
+\begin{proof}
+By induction on $j$: since $\phi$ is a limit of finite extremal $\Kfm$-free $3$-graphs, $e(\phi) = \pi(\Kfm) \in [\tfrac{2}{7}, U_{j-1}] \subset [\tfrac{2}{7}, \rho_{\mathrm{hi}}^{(j)}]$. By~\eqref{eq:ord-sos}, Propositions~\ref{prop:degstat} and~\ref{prop:indsub}, and Theorem~\ref{thm:var2}, every added term on the left-hand side of~\eqref{eq:master-ident} is nonnegative, so $e(\phi) \le \sum_H p_\phi(H)(A^{(j)}(H) + \rho_{\mathrm{hi}}^{(j)} B^{(j)}(H)) \le U_j$. The stability claim follows identically since $e(\phi) \ge 2/7$ implies $\frac{\lambda_e}{S^2}(e(\phi) - \tfrac{2}{7}) \ge 0$.
+\end{proof}
+
+Notice that every PSD block $Q_b = L_b L_b^T / S^2$ is stored via an explicit $64$-bit integer matrix $L_b$ (with $S = 10^8$) and multiplied in arbitrary-precision integer arithmetic. Thus $Q_b \succeq 0$ holds algebraically by construction without any floating-point eigenvalue check or rounding tolerance.
+
+\section{Main Exact-Rational Results}
+
+Evaluating our five exact-rational witnesses over all $8{,}157$ models in $\mathcal{M}_7$ establishes Theorems~\ref{thm:main-oneshot}, \ref{thm:main-step5}, and~\ref{thm:mdir}. Table~\ref{tab:certs} summarizes the complete chain.
+
+\begin{table}[t]
+\centering
+\caption{Summary of all five exact-rational $n = 7$ certificates ($S = 10^8$, $14$ ordinary PSD blocks).}
+\label{tab:certs}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Certificate & Input $\rho_{\mathrm{hi}}$ & \texttt{Var2} & \texttt{Deg} & \texttt{IndSub7} & $\arg\max h$ & Certified Exact Bound (Truncated Decimal) \\
+\midrule
+\texttt{ind2\_oneshot} & none & $0$ & $0$ & $139$ & $1150$ & $\frac{360049284528491165}{1259995709041511544}$ ($0.285754373562\ldots$) \\
+\texttt{step3} & $142889/500000$ & $4$ & $24$ & $133$ & $314$ & $\frac{700028211768172339957803}{2450000000000000000000000}$ ($0.285725800721\ldots$) \\
+\texttt{step4} & $142863/500000$ & $4$ & $24$ & $139$ & $1150$ & $\frac{630010695600100355829233}{2205000000000000000000000}$ ($0.285719136326\ldots$) \\
+\texttt{step5} & $7143/25000$ & $4$ & $24$ & $217$ & $0$ & $\frac{250003517147207803897}{875000000000000000000}$ ($0.285718305311\ldots$) \\
+\midrule
+\texttt{Mdir\_w0\_n7} & $28571831/10^8$ & $4$ & $24$ & $217$ & $86$ & $\frac{10718422350908888759389}{1470000000000000000000000000}$ ($7.291443\ldots \times 10^{-6}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Elementary One-Shot Upper Bound]\label{thm:main-oneshot}
+From the single $n=7$ certificate \texttt{ind2\_oneshot\_int.npz} ($14$ ordinary PSD blocks, $139$ explicit \texttt{IndSub7} cuts: $2$ degree-weighted blowup cuts and $137$ binary subset cuts on $3$- and $4$-vertex templates; zero \texttt{Var2}, zero \texttt{Deg-Stat}, zero prior upper bound), we have $\max_{H \in \mathcal{M}_7} B(H) = 0.357394\ldots < 1$ and hence
+\[
+  \pi(\Kfm) \;\le\; \frac{360049284528491165}{1259995709041511544} \;=\; 0.285754373562\ldots \;<\; \frac{142889}{500000}.
+\]
+\end{theorem}
+
+\begin{theorem}[Main Upper Bound on $\pi(\Kfm)$]\label{thm:main-step5}
+Applying Theorem~\ref{thm:chain} to the strictly monotone rational handoff chain
+\[
+  U_{\mathrm{ind2}} < \frac{142889}{500000} \xrightarrow{\;\texttt{step3}\;}
+  U_{\mathrm{step3}} < \frac{142863}{500000} \xrightarrow{\;\texttt{step4}\;}
+  U_{\mathrm{step4}} < \frac{7143}{25000} \xrightarrow{\;\texttt{step5}\;}
+  U_{\mathrm{step5}}
+\]
+yields the unconditional exact-rational upper bound
+\[
+  \pi(\Kfm) \;\le\; \frac{250003517147207803897}{875000000000000000000} \;=\; 0.285718305311\ldots \;<\; \frac{28571831}{10^8}.
+\]
+Compared to Lidick\'y and Volec's October 2026 bound $0.286504$~\cite{LidickyVolec2026}, this reduces the gap to $2/7$ by a factor exceeding $196.46\times$ (closing more than $99.49\%$ of the remaining gap), and improves upon Theorem~\ref{thm:main-oneshot} by a factor exceeding $9.97\times$.
+\end{theorem}
+
+\subsection{Quantitative \texorpdfstring{$n = 7$}{n = 7} Structural Stability Bound}
+Let $F_9$ denote the unique $6$-vertex, $9$-edge $3$-graph obtained by deleting one edge from $H_6$. For each $H \in \mathcal{M}_7$, let $h_6(H)$ (resp.\ $f_9(H)$) count the number of vertex deletions $H - v$ ($v \in V(H)$) isomorphic to $H_6$ (resp.\ $F_9$), and define the $7$-vertex functionals
+\[
+  B(\phi) \;=\; \sum_{\substack{H \in \mathcal{M}_7 \\ |E(H)| < 15}} \frac{h_6(H)}{7}\, p_\phi(H),
+  \qquad
+  B_{13,14}(\phi) \;=\; \sum_{\substack{H \in \mathcal{M}_7 \\ |E(H)| \in \{13, 14\}}} \frac{h_6(H)}{7}\, p_\phi(H),
+\]
+and the composite defect functional
+\begin{align*}
+  \Mdirect(\phi) &\;:=\; \frac{5}{36}\, B(\phi) + \frac{2}{9}\, B_{13,14}(\phi) + \frac{1}{27}\, p_\phi(F_9) \\
+  &\;=\; \sum_{H \in \mathcal{M}_7} \frac{15 b(H) + 24 b_{13,14}(H) + 4 f_9(H)}{756}\, p_\phi(H),
+\end{align*}
+where $b(H) = h_6(H)\,\mathbf{1}_{|E(H)| < 15}$ and $b_{13,14}(H) = h_6(H)\,\mathbf{1}_{|E(H)| \in \{13,14\}}$.
+
+\begin{theorem}[Exact $n = 7$ Bound on $\Mdirect$]\label{thm:mdir}
+For every convergent limit $\phi$ of finite extremal $\Kfm$-free $3$-graphs, using $\rho_{\mathrm{hi}} = 28571831/10^8 > U_{\mathrm{step5}}$ and $\lambda_e = 77016590$ (at scale $S = 10^8$) in \texttt{Mdir\_w0\_n7\_int.npz},
+\[
+  \Mdirect(\phi) \;\le\; \frac{10718422350908888759389}{1470000000000000000000000000} \;=\; 7.291443\ldots \times 10^{-6} \;<\; 7.291444 \times 10^{-6}.
+\]
+\end{theorem}
+
+\begin{remark}
+On the Frankl--F\"uredi limit $\FF$, every $7$-vertex sample consisting of a $6$-part copy of $H_6$ plus a seventh vertex has $15$ edges, and $p_{\FF}(F_9) = 0$; however, a small positive contribution $\Mdirect(\FF) \approx 2.297 \times 10^{-7}$ arises from recursive copies of $H_6$ inside a single part paired with one external vertex (spanning $10 < 15$ edges). Theorem~\ref{thm:mdir} shows that every extremal limit lies within roughly $32\times$ of the value $\Mdirect(\FF)$ at $n = 7$.
+\end{remark}
+
+\section{Zero-Trust From-Scratch Verification and Lean 4 Companion}
+
+\subsection{From-Scratch Verification Pipeline}
+No precomputed model table, flag multiplication table, or cut table is trusted in the verification of Theorems~\ref{thm:main-oneshot}--\ref{thm:mdir}. Running
+\[
+  \texttt{CXXFLAGS="-DNDEBUG" PYTHONOPTIMIZE=1 python3 verify\_from\_scratch.py 12}
+\]
+executes the following pipeline in a clean temporary directory ($\approx 26$\,s on $12$ cores):
+\begin{enumerate}
+  \item \textbf{Fresh compilation from raw C++17 source:} Compiles all four tools in \texttt{src/} using \texttt{-O3 -std=c++17 -pthread} together with user-supplied \texttt{CXXFLAGS} (tested explicitly with \texttt{-DNDEBUG}). Every verification check in C++ and Python uses explicit runtime error handling rather than \texttt{assert}, ensuring complete immunity to \texttt{-DNDEBUG} and \texttt{PYTHONOPTIMIZE=1}.
+  \item \textbf{Model and table generation:} The program \texttt{build\_k4m\_n7.cpp} enumerates $\mathcal{M}_3, \dots, \mathcal{M}_7$ ($|\mathcal{M}_7| = 8{,}157$) and builds all $14$ ordinary product tensors and $24$ \texttt{Deg-Stat} tables; \texttt{build\_k4m\_n7\_var2.cpp} builds all $4$ \texttt{Var2} cones.
+  \item \textbf{Independent brute-force audit:} The program \texttt{audit\_models\_and\_tables.cpp} independently canonicalizes all $8{,}157$ models by brute-force $S_7$ search ($8{,}157$ distinct, $0$ duplicates, $0$ $\Kfm$ violations, exact edge counts); induces all $106$ $6$-vertex models, enumerates all $128{,}744$ valid $1$-vertex extensions to $n=7$, and verifies by brute-force $S_7$ canonicalization that $0$ extensions are missing; and checks exact partition-of-unity and edge-count sum identities on \texttt{Deg-Stat}, all $14$ ordinary types ($s = 1, 3, 5$), and all $4$ \texttt{Var2} cones across all $8{,}157$ models.
+  \item \textbf{Fresh explicit-name cut computation:} The tool \texttt{compute\_cuts\_from\_names.cpp} strictly validates every cut name and bitmask width and recomputes exact integer $(M_k(H), E_k(H))$ vectors directly from raw $7$-vertex graphs.
+  \item \textbf{Pure-Python arbitrary-precision exact evaluation:} Explicitly pins each slot's expected witness \texttt{name} and \texttt{obj\_kind} (\texttt{"edge"} for the four Tur\'an-density steps, \texttt{"M\_direct"} for \texttt{Mdir\_w0\_n7}), checks integer dtypes, Gram block dimensions, multiplier nonnegativity, and strict handoff monotonicity ($U_{k-1} < \rho_{\mathrm{hi}}^{(k)}$), forms $Q_b = L_b L_b^T$ in Python arbitrary-precision \texttt{int}, and certifies all five exact \texttt{Fraction} bounds. An auxiliary sanity litmus check against $p_{\FF}^{(7)}$ confirms every certified upper bound lies above its $\FF$ expectation (and does not enter the upper-bound proof).
+\end{enumerate}
+
+\subsection{Negative-Control Self-Tests}
+To confirm that the verifier actively detects soundness and input-validation tampering even under \texttt{CXXFLAGS="-DNDEBUG"} and \texttt{PYTHONOPTIMIZE=1}, the command \texttt{verify\_from\_scratch.py --negative-controls} injects seven distinct corruptions (none relying on expected-value mismatch) into temporary copies of \texttt{step5\_int.npz} or \texttt{k4m\_n7\_data.bin} and verifies that each child invocation exits with non-zero status (Table~\ref{tab:negctrl}).
+
+\begin{table}[t]
+\centering
+\caption{Soundness and input-validation controls under \texttt{-DNDEBUG} and \texttt{PYTHONOPTIMIZE=1}.}
+\label{tab:negctrl}
+\smallskip
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Test & Soundness / Input-Validation Tampering Injected & Outcome \\
+\midrule
+\texttt{NC-1} & Negative dual multiplier (\texttt{w\_ind[0] = -1}) & Rejected (\texttt{rc=1}) \\
+\texttt{NC-2} & Objective-kind swap (\texttt{M\_direct} in \texttt{step5} \texttt{edge} slot) & Rejected (\texttt{rc=1}) \\
+\texttt{NC-3} & Circular handoff ($\rho_{\mathrm{hi}} = 285718/10^6 < U_{\mathrm{step4}}$) & Rejected (\texttt{rc=1}) \\
+\texttt{NC-4} & Out-of-range cut bitmask (\texttt{exp\_t4\_m3\_s99999999999}) & Rejected (\texttt{rc=1}) \\
+\texttt{NC-5} & Tampered cut denominator (\texttt{ind\_denoms[0] = 5041}) & Rejected (\texttt{rc=1}) \\
+\texttt{NC-6} & Floating-point PSD Gram factor (\texttt{L\_0} cast to \texttt{float64}) & Rejected (\texttt{rc=1}) \\
+\texttt{NC-7} & Corrupted model in \texttt{k4m\_n7\_data.bin} injecting $\Kfm$ & Rejected (\texttt{rc=1}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Auxiliary Exact-Rational and Algebraic Lemmas in Lean 4}
+The companion file \texttt{lean/TuranK4Minus2026.lean} formalizes $21$ auxiliary lemmas (\texttt{T1}--\texttt{T21}) in standalone core Lean 4.35.0 with zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms, and no external library dependencies:
+\begin{itemize}
+  \item \texttt{T1}--\texttt{T7}: finite combinatorics of $H_6$ (symmetry, $60$ ordered edges, $\Kfm$-freeness, uniform pair codegree $2$, recursive density $2/7$, strict negative-definiteness of the scaled $\FF$ codegree quadratic form computed directly from \texttt{H6\_pair\_codeg} on the mean-zero hyperplane, and part-$5$ identification by \texttt{t4\_m3\_s32768});
+  \item \texttt{T8}--\texttt{T10}: universal preservation of $\Kfm$-freeness under arbitrary vertex-cloning blowups and induced subhypergraphs (Proposition~\ref{prop:preserve}), plus the algebraic averaging step (\texttt{T10}) converting degree spread $d_{\max} - d_{\min} \le n - 2$ into $|n d(v) - \sum d| \le n(n - 2)$ (the cloning-swap bound itself is proved in Proposition~\ref{prop:degstat} above, not inside Lean);
+  \item \texttt{T11}--\texttt{T16}: algebraic soundness lemmas for \texttt{Var2} centering/monotonicity, \texttt{IndSub} monotonicity, integer SOS nonnegativity, one-shot ratio bounding, order-transitivity composition of monotone handoffs (\texttt{T15}), and stability certificate bounding;
+  \item \texttt{T17}--\texttt{T21}: exact cleared-denominator rational handoff and gap-reduction inequalities for all five verified certificates against Lidick\'y--Volec ($0.286504$).
+\end{itemize}
+To be completely transparent about scope: these Lean 4 lemmas formalize only the auxiliary combinatorial, algebraic, and rational-arithmetic steps listed above; the full $8{,}157$-model enumeration, flag multiplication tables, cut evaluations, and pointwise certificate checks are verified by the C++17 and Python pipeline above, not inside Lean.
+
+\section{Concluding Remarks}\label{sec:conclusion}
+
+Our results demonstrate that combining Razborov's differential method with variational blowup inequalities (\texttt{Var2} and \texttt{IndSub7}) unlocks more than two orders of magnitude more precision inside the $n = 7$ flag algebra than the $0.286504$ bound obtained by Lidick\'y--Volec from the $n = 8$ flag-algebra relaxation, reducing the gap to $2/7$ to $4.02 \times 10^{-6}$ while requiring only $8{,}157$ models.
+
+Nevertheless, the Frankl--F\"uredi conjecture $\pi(\Kfm) = 2/7$ remains \emph{open}. As observed by Falgas-Ravry and Vaughan~\cite[\S 4.1]{FRV2013}, the recursive structure of $\FF$ forces any exact finite-order flag-algebra certificate for $2/7$ to vanish simultaneously on every iterated blowup model in $\supp_n(\FF)$, creating a severe degeneracy obstacle. Proving exact equality $\pi(\Kfm) = 2/7$ therefore requires either overcoming that degeneracy directly or establishing a structural charging inequality on an extremal sequence (exhibiting a $6$-part partition with $\sum_{i=0}^5 x_i^3 < 1$ whose extraneous crossing edges are charged against missing template edges up to $o(n^3)$).
+
+\begin{thebibliography}{9}
+
+\bibitem{FF1984}
+P.~Frankl and Z.~F\"uredi,
+\emph{An exact result for $3$-graphs},
+Discrete Mathematics \textbf{50} (1984), 323--328.
+
+\bibitem{Razborov2007}
+A.~A.~Razborov,
+\emph{Flag algebras},
+Journal of Symbolic Logic \textbf{72} (2007), no.~4, 1239--1282.
+
+\bibitem{Razborov2010}
+A.~A.~Razborov,
+\emph{On $3$-hypergraphs with forbidden $4$-vertex configurations},
+SIAM Journal on Discrete Mathematics \textbf{24} (2010), no.~3, 946--963.
+
+\bibitem{BaberTalbot2011}
+R.~Baber and J.~Talbot,
+\emph{Hypergraphs do jump},
+Combinatorics, Probability and Computing \textbf{20} (2011), no.~2, 161--171.
+arXiv:1004.3733.
+
+\bibitem{FRV2013}
+V.~Falgas-Ravry and E.~R.~Vaughan,
+\emph{Applications of the semi-definite method to the Tur\'an density problem for $3$-graphs},
+Combinatorics, Probability and Computing \textbf{22} (2013), no.~1, 21--54.
+arXiv:1110.1623.
+
+\bibitem{JeongEtAl2026}
+G.~Jeong, S.~Park, S.~Im, J.~Lee, and H.~Yang,
+\emph{A New Upper Bound for the Tur\'an Density of the Tetrahedron},
+preprint (September 2026), arXiv:2609.27495.
+
+\bibitem{LidickyVolec2026}
+B.~Lidick\'y and J.~Volec,
+\emph{Solving Large SDPs from Flag Algebra Problems},
+preprint (October 2026), arXiv:2610.33850.
+
+\end{thebibliography}
+
+\end{document}
